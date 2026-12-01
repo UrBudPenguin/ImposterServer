@@ -1,0 +1,32 @@
+# systemd unit for the WebSocket -> UDP bridge in front of Impostor.
+[Unit]
+Description=Impostor ws-udp bridge (wss://<host>/game/ -> udp 22023)
+After=network.target impostor.service
+Wants=impostor.service
+
+[Service]
+Type=simple
+User=impostor
+WorkingDirectory=/opt/impostor-bridge
+ExecStart=/usr/bin/node /opt/impostor-bridge/bridge.js
+# Loopback only: Caddy terminates TLS and proxies /game* here.
+Environment=WS_HOST=127.0.0.1
+Environment=WS_PORT=22030
+Environment=GAME_HOST=127.0.0.1
+Environment=GAME_PORT=22023
+Environment=IDLE_MS=60000
+Environment=NODE_ENV=production
+Restart=always
+RestartSec=3
+
+MemoryMax=512M
+MemoryAccounting=yes
+TasksMax=256
+LimitNOFILE=8192
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

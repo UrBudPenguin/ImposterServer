@@ -1,0 +1,31 @@
+# systemd unit for the Impostor game server (self-contained .NET publish).
+#   cp impostor.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now impostor
+[Unit]
+Description=Impostor (Among Us) server
+After=network.target
+
+[Service]
+Type=simple
+User=impostor
+WorkingDirectory=/opt/impostor
+# UDP game traffic 127.0.0.1:22023 (reached only through the ws-udp bridge) and
+# HTTP matchmaking 127.0.0.1:22023/tcp (reached only through Caddy), per config.json.
+ExecStart=/opt/impostor/Impostor.Server
+Restart=always
+RestartSec=3
+Environment=DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
+
+# This box serves other sites too; cap this one so a leak cannot take them down.
+MemoryMax=1G
+MemoryAccounting=yes
+LimitNOFILE=16384
+ProtectSystem=strict
+# plugins/, libraries/ and announcement-cache/ live in the install dir.
+ReadWritePaths=/opt/impostor
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

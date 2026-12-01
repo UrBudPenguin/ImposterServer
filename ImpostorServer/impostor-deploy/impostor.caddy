@@ -1,0 +1,36 @@
+# >>> impostor server (managed by bootstrap.sh - edits between these markers are replaced) >>>
+#
+# Named site block so it wins over any catch-all by specificity, same as the
+# schedule1 block. TLS is Caddy's normal automatic issuance; the record is proxied
+# through Cloudflare, which forwards the ACME challenge to this origin.
+impostor.racialequityleadership.com {
+	# The WebGL client calls the matchmaking API from the browser, so every API response
+	# needs CORS headers and the preflight OPTIONS has to be answered here (Impostor's
+	# HTTP server does neither). Without this the browser blocks /api/user, the login token
+	# never arrives, and Create/Find Game go dead.
+	#
+	# `header` applies to every response from this site. The preflight answer lives inside
+	# `route` because Caddy orders plain `handle` blocks by path specificity, which put a
+	# path-less OPTIONS handler behind the catch-all proxy; inside `route` the order is literal.
+	header Access-Control-Allow-Origin "*"
+	header Access-Control-Expose-Headers "*"
+
+	@preflight method OPTIONS
+	header @preflight {
+		Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+		Access-Control-Allow-Headers "Content-Type, Authorization, Accept, X-Requested-With, *"
+		Access-Control-Max-Age "86400"
+	}
+
+	route {
+		respond @preflight 204
+
+		# Game traffic: the web client opens wss://<host>/game/ and tunnels Hazel over it.
+		# reverse_proxy upgrades WebSockets on its own and sets no read timeout.
+		reverse_proxy /game* 127.0.0.1:22030
+
+		# Everything else is the matchmaking HTTP API (/api/user, /api/games, /api/progression, ...).
+		reverse_proxy 127.0.0.1:22023
+	}
+}
+# <<< impostor server <<<
