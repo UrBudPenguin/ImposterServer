@@ -1,18 +1,25 @@
 :{$PORT} {
-	header Access-Control-Allow-Origin "*"
-	header Access-Control-Expose-Headers "*"
+    header Access-Control-Allow-Origin "*"
+    header Access-Control-Expose-Headers "*"
 
-	@preflight method OPTIONS
-	header @preflight {
-		Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS"
-		Access-Control-Allow-Headers "Content-Type, Authorization, Accept, X-Requested-With, *"
-		Access-Control-Max-Age "86400"
-	}
+    @preflight method OPTIONS
+    header @preflight {
+        Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+        Access-Control-Allow-Headers "Content-Type, Authorization, Accept, X-Requested-With, *"
+        Access-Control-Max-Age "86400"
+    }
 
-	route {
-		respond /healthz "ok" 200
-		respond @preflight 204
-		reverse_proxy /game* 127.0.0.1:22030
-		reverse_proxy 127.0.0.1:22023
-	}
+    route {
+        respond /healthz "ok" 200
+        respond @preflight 204
+
+        handle /game* {
+            reverse_proxy 127.0.0.1:22030 {
+                header_up Upgrade {http.upgrade}
+                header_up Connection {http.connection}
+            }
+        }
+
+        reverse_proxy 127.0.0.1:22023
+    }
 }
