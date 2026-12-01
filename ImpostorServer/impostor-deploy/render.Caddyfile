@@ -13,10 +13,10 @@
         respond /healthz "ok" 200
         respond @preflight 204
 
-        handle /game* {
+        handle_path /game* {
             reverse_proxy 127.0.0.1:22030 {
-                header_up Upgrade {http.upgrade}
-                header_up Connection {http.connection}
+                header_up Upgrade {http.request.header.Upgrade}
+                header_up Connection {http.request.header.Connection}
             }
         }
 
